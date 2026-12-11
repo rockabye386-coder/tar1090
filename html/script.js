@@ -364,6 +364,20 @@ function processReceiverUpdate(data, init) {
 }
 function fetchFail(jqxhr, status, error) {
     try {
+        const reqUrl = (this && this.url) ? String(this.url) : '';
+        // receiver.json existed, but the aircraft feed is a static 404.
+        // Stop polling so a host with no backend does not keep the error banner up.
+        if (!standaloneMode && fetchDoneCount === 0
+            && jqxhr && (jqxhr.status === 404 || jqxhr.status === 410)
+            && reqUrl.indexOf('data/aircraft') === 0) {
+            standaloneMode = true;
+            inhibitFetch = true;
+            pendingFetches = Math.max(0, pendingFetches - 1);
+            jQuery("#update_error").css('display', 'none');
+            jQuery("#loader").hide();
+            console.log("tar1090 standalone mode: aircraft feed is not available");
+            return;
+        }
         pendingFetches--;
         if (pendingFetches <= 0 && !tabHidden) {
             triggerRefresh++;
@@ -619,6 +633,10 @@ let fetchCalls = 0;
 let fetchDoneCount = 0;
 function fetchData(options) {
     options = options || {};
+    if (standaloneMode) {
+        inhibitFetch = true;
+        return;
+    }
     if (!timersActive) {
         //console.log(localTime(new Date()) + " fetchData inhibited by !timersActive");
         return;
@@ -842,6 +860,13 @@ function initialize() {
                 positionFilter = false;
                 altitudeFilter = false;
             }
+        }
+
+        if (standaloneMode) {
+            jQuery("#update_error").css('display', 'none');
+            jQuery("#decoder_pre").text("map:");
+            jQuery("#decoder_link").text("standalone");
+            jQuery("#decoder_link").attr("href", "https://github.com/wiedehopf/tar1090#tar1090");
         }
 
         if (SiteLat && SiteLon) {

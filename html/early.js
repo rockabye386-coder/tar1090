@@ -65,6 +65,8 @@ let uuidCache = [];
 let filterUuid = null;
 
 let inhibitFetch = false;
+// True when this page is static files with no readsb/tar1090 backend.
+let standaloneMode = false;
 let zstdDecode = null;
 
 let usp;
@@ -449,13 +451,35 @@ if (uuid) {
 } else {
     // get configuration json files, will be used in initialize function
 
-    {get_receiver_defer = jQuery.ajax({
+    const receiverRequest = jQuery.ajax({
         url: 'data/receiver.json',
         cache: false,
         dataType: 'json',
         timeout: 10000,
-    });}
-    {test_chunk_defer = chunksDefer();}
+    });
+    // Resolve with the real file when a backend is present. A missing file
+    // (static hosting such as GitHub Pages) starts an empty map instead of
+    // the error banner and the 10s reload loop. Other failures keep that path.
+    get_receiver_defer = jQuery.Deferred();
+    receiverRequest.done(function(data) {
+        get_receiver_defer.resolve(data);
+    });
+    receiverRequest.fail(function(jqxhr) {
+        const httpStatus = jqxhr && jqxhr.status;
+        if (httpStatus === 404 || httpStatus === 410) {
+            standaloneMode = true;
+            inhibitFetch = true;
+            console.log("tar1090 standalone mode: no receiver backend");
+            get_receiver_defer.resolve({
+                version: "standalone",
+                refresh: 5000,
+                history: 0,
+            });
+        } else {
+            get_receiver_defer.reject(jqxhr);
+        }
+    });
+    test_chunk_defer = chunksDefer();
 }
 
 {jQuery.getJSON(databaseFolder + "/ranges.js").done(function(ranges) {
