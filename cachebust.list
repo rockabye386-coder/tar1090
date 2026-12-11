@@ -9,5 +9,6 @@ markers.js
 customEntities.js
 planeObject.js
 script.js
+publicFeed.js
 registrations.js
 style.css

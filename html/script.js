@@ -633,22 +633,19 @@ let fetchCalls = 0;
 let fetchDoneCount = 0;
 function fetchData(options) {
     options = options || {};
-    if (standaloneMode) {
-        inhibitFetch = true;
-        return;
-    }
     if (!timersActive) {
         //console.log(localTime(new Date()) + " fetchData inhibited by !timersActive");
         return;
     }
-    if (heatmap || replay || showTrace || pTracks || !loadFinished || inhibitFetch) {
+    if (heatmap || replay || showTrace || pTracks || !loadFinished || (inhibitFetch && !standaloneMode)) {
         return;
     }
     let currentTime = new Date().getTime();
     const refreshMs = refreshInt()
     g.lastRefreshInt = refreshMs;
 
-    if (!options.force) {
+    const pan = standaloneMode && window.PublicFeed && PublicFeed.moved() && (currentTime - lastFetch > 1500);
+    if (!options.force && !pan) {
         if (
             currentTime - lastFetch <= refreshMs
             || pendingFetches > 0
@@ -663,6 +660,11 @@ function fetchData(options) {
         console.log('Time since last fetch: ' + (currentTime - lastFetch) + ' ms');
     }
     lastFetch = currentTime;
+
+    if (standaloneMode && window.PublicFeed) {
+        PublicFeed.fetch();
+        return;
+    }
 
     FetchPending = [];
     if (FetchPendingUAT != null) {
