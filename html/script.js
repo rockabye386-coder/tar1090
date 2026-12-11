@@ -2750,6 +2750,10 @@ function ol_map_init() {
     });
 
     OLMap.on(['click', 'dblclick'], function(evt) {
+        if (window.CustomEntities && CustomEntities.onMapClick(evt)) {
+            evt.stopPropagation();
+            return;
+        }
         let trailHex = null;
         let trailTS = null;
         let planeHex = null;
@@ -3021,6 +3025,9 @@ function initMap() {
 
 
     ol_map_init();
+
+    if (window.CustomEntities)
+        CustomEntities.attach(OLMap);
 
     // handle the layer settings pane checkboxes
     //OLMap.once('postrender', function(e) {

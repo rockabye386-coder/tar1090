@@ -6,6 +6,7 @@ flags.js
 formatter.js
 layers.js
 markers.js
+customEntities.js
 planeObject.js
 script.js
 registrations.js
